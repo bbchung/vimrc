@@ -1,192 +1,150 @@
-# ~/.bashrc: executed by bash(1) for non-login shells.
-# see /usr/share/doc/bash/examples/startup-files (in the package bash-doc)
-# for examples
+# shellcheck shell=bash
+[[ $- == *i* ]] || return 0
 
-# If not running interactively, don't do anything
-case $- in
-    *i*) ;;
-      *) return;;
-esac
-
-# don't put duplicate lines or lines starting with space in the history.
-# See bash(1) for more options
 HISTCONTROL=ignoreboth
-
-# append to the history file, don't overwrite it
-shopt -s histappend
-
-# for setting history length see HISTSIZE and HISTFILESIZE in bash(1)
 HISTSIZE=1000
 HISTFILESIZE=2000
+shopt -s histappend checkwinsize
 
-# check the window size after each command and, if necessary,
-# update the values of LINES and COLUMNS.
-shopt -s checkwinsize
+[[ -x /usr/bin/lesspipe ]] && eval "$(SHELL=/bin/sh lesspipe)"
 
-# If set, the pattern "**" used in a pathname expansion context will
-# match all files and zero or more directories and subdirectories.
-#shopt -s globstar
-
-# make less more friendly for non-text input files, see lesspipe(1)
-[ -x /usr/bin/lesspipe ] && eval "$(SHELL=/bin/sh lesspipe)"
-
-# set variable identifying the chroot you work in (used in the prompt below)
-if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
-    debian_chroot=$(cat /etc/debian_chroot)
+# Prompt and terminal title
+if [[ -z ${debian_chroot-} && -r /etc/debian_chroot ]]; then
+    debian_chroot=$(</etc/debian_chroot)
 fi
 
-# set a fancy prompt (non-color, unless we know we "want" color)
-case "$TERM" in
-    xterm-color|*-256color) color_prompt=yes;;
+case $TERM in
+    xterm-color | *-256color) color_prompt=yes ;;
 esac
-
-# uncomment for a colored prompt, if the terminal has the capability; turned
-# off by default to not distract the user: the focus in a terminal window
-# should be on the output of commands, not on the prompt
-#force_color_prompt=yes
-
-if [ -n "$force_color_prompt" ]; then
-    if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
-	# We have color support; assume it's compliant with Ecma-48
-	# (ISO/IEC-6429). (Lack of such support is extremely rare, and such
-	# a case would tend to support setf rather than setaf.)
-	color_prompt=yes
+if [[ -n $force_color_prompt ]]; then
+    if [[ -x /usr/bin/tput ]] && tput setaf 1 &>/dev/null; then
+        color_prompt=yes
     else
-	color_prompt=
+        color_prompt=
     fi
 fi
 
-if [ "$color_prompt" = yes ]; then
+if [[ $color_prompt == yes ]]; then
     PS1="${debian_chroot:+($debian_chroot)}\[\033[38;5;94m\]\t>\[\033[00m\] \[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\[\033[03;31m\]\$(__git_ps1 \ %s)\[\033[00m\]\$ "
 else
     PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '
 fi
 unset color_prompt force_color_prompt
 
-# If this is an xterm set the title to user@host:dir
-case "$TERM" in
-xterm*|rxvt*)
-    PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
-    ;;
-*)
-    ;;
+case $TERM in
+    xterm* | rxvt*)
+        PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
+        ;;
 esac
 
-# enable color support of ls and also add handy aliases
-if [ -x /usr/bin/dircolors ]; then
-    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+if [[ -x /usr/bin/dircolors ]]; then
+    if [[ -r ~/.dircolors ]]; then
+        eval "$(dircolors -b ~/.dircolors)"
+    else
+        eval "$(dircolors -b)"
+    fi
     alias ls='ls --color=auto'
-    #alias dir='dir --color=auto'
-    #alias vdir='vdir --color=auto'
-
     alias grep='grep --color=auto'
     alias fgrep='fgrep --color=auto'
     alias egrep='egrep --color=auto'
 fi
 
-# colored GCC warnings and errors
-#export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
-
-# some more ls aliases
 alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
 
-# Add an "alert" alias for long running commands.  Use like so:
+# Example usage
 #   sleep 10; alert
 alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
 
-# Alias definitions.
-# You may want to put all your additions into a separate file like
-# ~/.bash_aliases, instead of adding them here directly.
-# See /usr/share/doc/bash-doc/examples in the bash-doc package.
+[[ -f $HOME/.bash_aliases ]] && . "$HOME/.bash_aliases"
 
-if [ -f ~/.bash_aliases ]; then
-    . ~/.bash_aliases
-fi
-
-# enable programmable completion features (you don't need to enable
-# this, if it's already enabled in /etc/bash.bashrc and /etc/profile
-# sources /etc/bash.bashrc).
+# Load completions before switching grep to rg and ls to lsd.
 if ! shopt -oq posix; then
-  if [ -f /usr/share/bash-completion/bash_completion ]; then
-    . /usr/share/bash-completion/bash_completion
-  elif [ -f /etc/bash_completion ]; then
-    . /etc/bash_completion
-  fi
+    if [[ -f /usr/share/bash-completion/bash_completion ]]; then
+        . /usr/share/bash-completion/bash_completion
+    elif [[ -f /etc/bash_completion ]]; then
+        . /etc/bash_completion
+    fi
 fi
 
 . "$HOME/.cargo/env"
+
 alias python3='/usr/bin/python3.13'
 alias gg='cd $(git rev-parse --show-toplevel)'
 alias grep='rg'
 alias e='exit'
-#alias z='zellij'
 alias v=nvim
 alias vi=nvim
 alias n=nvim
 alias g='git'
 alias F='{ g ls *.cpp "*.h" *.hpp | parallel clang-format -i {} && g ls *.py | parallel ruff format {} && g ls "*CMakeLists.txt" | parallel cmake-format -i {}; g ls *.sh | parallel shfmt -i 4 -w {}; } > /dev/null 2>&1'
-alias TD="run-clang-tidy-23 -j$(nproc) -fix -allow-enabling-alpha-checkers -p ./ -export-fixes clang-tidy.txt"
+alias TD='run-clang-tidy-24 -j$(nproc) -fix \
+  -allow-enabling-alpha-checkers \
+  -p ./ -export-fixes clang-tidy.txt \
+  -source-filter "^(?!.*/third_party/).*" \
+  -header-filter ".*" \
+  -exclude-header-filter "(^|/)third_party/"'
 alias CC='cppcheck --check-level=exhaustive --inline-suppr --template=gcc -j32 --enable=all --inconclusive --project=compile_commands.json -ithird_party --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=unusedPrivateFunction --suppress=missingInclude --suppress=noExplicitConstructor --suppress=*:*/third_party/* --suppress=*:third_party/* --cppcheck-build-dir=.cppcheck 2>cppcheck.txt'
 alias lsi='timg --title -p sixel'
+# shellcheck disable=SC2142  # $@ belongs to the function defined by this alias.
 alias vdb='f(){ eval "vim -c \"au VimEnter * :Termdebug $@\""; unset -f f; }; f'
 alias ls=lsd
 alias claude='claude --dangerously-skip-permissions'
-alias trans='trans -b :zh-TW+en'
+alias t='trans -b :zh-TW+en'
+
 ulimit -n 65536
-
-__zellij_tab_rename() {
-    [ -n "${ZELLIJ:-}" ] || return
-    command -v zellij >/dev/null 2>&1 || return
-    [ -n "${1:-}" ] || return
-
-    zellij action rename-tab "$1" >/dev/null 2>&1
-}
-
-__zellij_tab_prompt_name() {
-    local dir=${PWD##*/}
-    if [ "$PWD" = "$HOME" ]; then
-        dir="~/"
-    elif [ "$PWD" = "/" ]; then
-        dir="/"
-    else
-        dir="${dir}/"
-    fi
-    __zellij_tab_rename "$dir"
-}
-
-__zellij_tab_command_name() {
-    local cmd=$BASH_COMMAND
-
-    case "$cmd" in
-        __zellij_*|history\ -a|trap\ *)
-            return
-            ;;
-        __zoxide_hook|__zoxide_hook\ *)
-            return
-            ;;
-    esac
-
-    cmd=${cmd%%[[:space:];|&<>]*}
-    cmd=${cmd##*/}
-    [ -n "$cmd" ] || return
-    __zellij_tab_rename "$cmd"
-}
 
 export EDITOR=nvim
 export COLORTERM=truecolor
 
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+if [[ -s $NVM_DIR/nvm.sh ]]; then
+    __bashrc_node() {
+        # Keep the parent's active Node. A fresh shell can use an exact default.
+        local version root
+        if [[ $NVM_BIN == "$NVM_DIR"/versions/node/*/bin && $(type -P node) == "$NVM_BIN/node" ]]; then
+            version=${NVM_BIN%/bin}
+            version=${version##*/}
+        elif [[ $PATH != *"$NVM_DIR/"* && -r $NVM_DIR/alias/default ]]; then
+            version=$(<"$NVM_DIR/alias/default")
+        fi
+        version=v${version#v}
+        root=$NVM_DIR/versions/node/$version
 
-PROMPT_COMMAND="history -a; __zellij_tab_prompt_name"
+        # Let NVM resolve aliases, .nvmrc, missing versions and special modes.
+        if [[ $# != 0 || $NVM_SYMLINK_CURRENT == true || ! $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ||
+            ! -x $root/bin/node || -e $NVM_DIR/alias/$version || -e $NVM_DIR/alias/${version#v} ]]; then
+            . "$NVM_DIR/nvm.sh"
+            return
+        fi
+
+        . "$NVM_DIR/nvm.sh" --no-use
+        if ! declare -F nvm_change_path nvm_die_on_prefix >/dev/null; then
+            . "$NVM_DIR/nvm.sh"
+            return
+        fi
+        PATH=$(nvm_change_path "$PATH" /bin "$root")
+        if [[ -n $MANPATH ]] && type manpath &>/dev/null; then
+            MANPATH=$(nvm_change_path "$MANPATH" /share/man "$root")
+            export MANPATH
+        fi
+        export PATH NVM_BIN="$root/bin" NVM_INC="$root/include/node"
+        nvm_die_on_prefix 0 "nvm use --delete-prefix $version --silent" "$root"
+    }
+    __bashrc_node "$@"
+    unset -f __bashrc_node
+fi
+[[ -s $NVM_DIR/bash_completion ]] && . "$NVM_DIR/bash_completion"
+
+PROMPT_COMMAND="history -a"
 eval "$(zoxide init bash)"
-trap '__zellij_tab_command_name' DEBUG
-#export CODEX_HOME=/mnt/c/Users/user/.codex
 
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
 [[ -r "$HOME/.grok/completions/bash/grok.bash" ]] && source "$HOME/.grok/completions/bash/grok.bash"
 # <<< grok installer <<<
+
+export PATH="/usr/local/cuda/bin:$PATH"
+export CUDACXX="/usr/local/cuda/bin/nvcc"
+export GTAGS_OPTIONS="--skip-symlink"
